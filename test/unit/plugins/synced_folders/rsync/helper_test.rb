@@ -56,10 +56,29 @@ describe VagrantPlugins::SyncedFolderRSync::RsyncHelper do
     end
 
     it "converts the *" do
-      expected_regex = /fo*o.*/
+      expected_regex = /fo[^\/]*o.*/
       expect(described_class.exclude_to_regexp("fo*o")).
         to eq(expected_regex)
       expect(path).to match(expected_regex)
+    end
+
+    it "converts a leading * without raising an error" do
+      regex = described_class.exclude_to_regexp("*.log")
+      expect(regex).to eq(/[^\/]*\.log.*/)
+      expect("logs/app.log").to match(regex)
+      expect("logs/app.txt").not_to match(regex)
+    end
+
+    it "converts the ?" do
+      regex = described_class.exclude_to_regexp("file?.txt")
+      expect("file1.txt").to match(regex)
+      expect("file12.txt").not_to match(regex)
+    end
+
+    it "matches dots literally" do
+      regex = described_class.exclude_to_regexp(".git/")
+      expect("project/.git/config").to match(regex)
+      expect("project/xgit/config").not_to match(regex)
     end
   end
 
