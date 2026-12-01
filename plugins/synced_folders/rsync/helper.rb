@@ -26,22 +26,29 @@ module VagrantPlugins
       # @param [String]  - exclude path
       # @return [Regexp] - A regex of the path, modified, to exclude
       def self.exclude_to_regexp(exclude)
-        start_anchor = false
+        start_anchor = exclude.start_with?("/")
+        exclude = "#{exclude}/" if start_anchor && !exclude.end_with?("/")
 
-        if exclude.start_with?("/")
-          start_anchor = true
-        end
+        # Translate the rsync glob into a regular expression. Wildcards
+        # are converted and every other character is matched literally.
+        # This ensures patterns like "*.log" produce a valid regular expression.
+        pattern = exclude.split(/(\*\*|\*|\?)/).map do |part|
+          case part
+          when "**"
+            ".*"
+          when "*"
+            "[^/]*"
+          when "?"
+            "[^/]"
+          else
+            Regexp.escape(part)
+          end
+        end.join
 
-        exclude = "#{exclude}/" if !exclude.end_with?("/") if start_anchor
-        exclude = "^#{exclude}" if start_anchor
-        exclude += ".*" if (!start_anchor && !exclude.end_with?("*"))
+        pattern = "^#{pattern}" if start_anchor
+        pattern += ".*" if !start_anchor && !exclude.end_with?("*")
 
-        # This is not an ideal solution, but it's a start. We can improve and
-        # keep unit tests passing in the future.
-        exclude = exclude.gsub("**", "|||GLOBAL|||")
-        exclude = exclude.gsub("|||GLOBAL|||", ".*")
-
-        Regexp.new(exclude)
+        Regexp.new(pattern)
       end
 
       def self.rsync_single(machine, ssh_info, opts)
