@@ -26,6 +26,26 @@ comfortable with Ruby should approach.
 The following action hooks are available in the core of Vagrant. Please note
 that this list is not exhaustive and additional hooks can be added via plugins.
 
+Each hook name identifies the action stack your middleware is attached to. The
+descriptions below say when that action itself runs, but they do not decide
+where your middleware runs relative to it. That depends on how you add it to
+the hook:
+
+- `hook.prepend` puts the middleware at the beginning of the action's stack, so
+  it runs _before_ the action.
+- `hook.append` puts the middleware at the end of the action's stack, so it
+  runs _after_ the action.
+- `hook.before` and `hook.after` attach the middleware next to an existing
+  middleware in the stack.
+
+For example, to run a middleware before a machine is halted, use `prepend`:
+
+```ruby
+action_hook(:my_plugin, :machine_action_halt) do |hook|
+  hook.prepend(MyAction)
+end
+```
+
 - `environment_plugins_loaded` - called after the plugins have been loaded,
   but before the configurations, provisioners, providers, etc. are loaded.
 
