@@ -564,6 +564,11 @@ module VagrantPlugins
           # This is raised if we failed to connect the max number of times
           # due to an ECONNABORTED
           raise Vagrant::Errors::SSHConnectionAborted
+        rescue Errno::EPIPE
+          # Map EPIPE like ECONNRESET so boot wait retries during early sshd handoff.
+          # On some VMs Guest accepts TCP then 
+          # closes during ssh.socket→sshd handoff; banner write gets EPIPE.
+          raise Vagrant::Errors::SSHConnectionReset
         rescue Errno::EHOSTDOWN
           # This is raised if we get an ICMP DestinationUnknown error.
           raise Vagrant::Errors::SSHHostDown
